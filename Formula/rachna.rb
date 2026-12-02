@@ -11,18 +11,25 @@
 class Rachna < Formula
   desc "One isolated Linux microVM per project, configured by rachna.nix"
   homepage "https://github.com/rachna-dev/rachna"
-  version "0.1.3"
+  version "0.1.4"
   license "MIT"
 
   GUEST_VERSION = "26.11-3181085"
 
   on_arm do
     url "https://github.com/rachna-dev/rachna/releases/download/v#{version}/rachna-aarch64-apple-darwin.tar.gz"
-    sha256 "401d033f55a450385e076231d15751f921852c58bb828a87863d41c1d179331d"
+    sha256 "a9675925c0dd96c7555eb072e97f3c2f6d6264c38286c59e3d9d9f2f6b79cfc8"
 
     resource "guest" do
       url "https://github.com/rachna-dev/rachna/releases/download/v#{version}/rachna-guest-#{GUEST_VERSION}-aarch64.tar.gz"
-      sha256 "b746f83a06f1d18f595f01e049b34e4ba9d42650c0988c3e1943dd7bccdcece4"
+      sha256 "69c468831122554b21c4fec5c168a915f16e385a859fb93190ee3c61e5a1a62f"
+    end
+
+    # The prebuilt guest agent, so `rachna build` (project images from
+    # `environment.packages`) works without a source checkout.
+    resource "agent" do
+      url "https://github.com/rachna-dev/rachna/releases/download/v#{version}/rachna-guest-agent-#{GUEST_VERSION}-aarch64"
+      sha256 "207f93fce91199acb16c60600c29adc67f37468fdff1788da3c1efa902510abc"
     end
   end
 
@@ -47,6 +54,17 @@ class Rachna < Formula
       # verify against the published SHA256SUMS shipped inside the tarball
       system "shasum", "-a", "256", "-c", "SHA256SUMS"
       cp %w[Image initramfs.gz root.img SHA256SUMS], guest_dir
+    end
+
+    # The agent goes where `rachna build` looks for it:
+    # ~/.rachna/libexec/rachna-guest-agent-<arch>
+    agent_dir = Pathname.new(Dir.home)/".rachna/libexec"
+    unless (agent_dir/"rachna-guest-agent-aarch64").exist?
+      resource("agent").stage do
+        agent_dir.mkpath
+        cp "rachna-guest-agent-#{GUEST_VERSION}-aarch64",
+           agent_dir/"rachna-guest-agent-aarch64"
+      end
     end
   end
 
